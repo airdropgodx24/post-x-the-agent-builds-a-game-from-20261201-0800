@@ -1,0 +1,6 @@
+out/
+check-*.png
+gameplay.mp4
+star-catcher.mp4
+render.log
+assets/*.webm

@@ -1,0 +1,5 @@
+THE PROMPT:
+
+"Make me a tiny browser
+game: catch falling stars
+with a paddle, 30 seconds."

@@ -1,0 +1,3 @@
+const caught = s.y + s.r >= PADDLE_Y &&
+  s.x >= paddleX && s.x <= paddleX + PADDLE_W;
+if (caught) { score += 1; }

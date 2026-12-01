@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Catcher — built from one prompt</title>
+<style>
+  body { margin: 0; background: #0b0b1e; color: #fff; font-family: monospace;
+         display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 20px; margin: 14px 0 4px; letter-spacing: 2px; }
+  p { margin: 2px 0 10px; color: #9db2ff; font-size: 13px; }
+  canvas { background: #141432; border: 2px solid #3a3a7a; border-radius: 8px;
+           touch-action: none; }
+</style>
+</head>
+<body>
+<h1>STAR CATCHER</h1>
+<p>Move with mouse or finger. Catch the falling stars. 30 seconds.</p>
+<canvas id="game" width="360" height="520"></canvas>
+<script>
+"use strict";
+// Star Catcher: a tiny browser game built from one prompt.
+// "Make me a tiny browser game: catch falling stars with a paddle, 30 seconds."
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const PADDLE_W = 84, PADDLE_H = 12, PADDLE_Y = H - 34;
+const GAME_SECONDS = 30;
+
+let paddleX = (W - PADDLE_W) / 2;
+let stars = [];
+let score = 0;
+let timeLeft = GAME_SECONDS;
+let lastSpawn = 0;
+let lastTick = performance.now();
+let over = false;
+
+function spawnStar(now) {
+  stars.push({
+    x: 14 + Math.random() * (W - 28),
+    y: -12,
+    vy: 90 + Math.random() * 110,
+    r: 9 + Math.random() * 5,
+    spin: Math.random() * Math.PI,
+  });
+  lastSpawn = now;
+}
+
+function drawStar(x, y, r, spin) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.45;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#ffd94d";
+  ctx.fill();
+  ctx.restore();
+}
+
+function step(now) {
+  const dt = Math.min((now - lastTick) / 1000, 0.05);
+  lastTick = now;
+  if (!over) {
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; over = true; }
+    if (now - lastSpawn > 620) spawnStar(now);
+    for (const s of stars) { s.y += s.vy * dt; s.spin += dt * 1.4; }
+    stars = stars.filter((s) => {
+      const caught =
+        s.y + s.r >= PADDLE_Y && s.y - s.r <= PADDLE_Y + PADDLE_H &&
+        s.x >= paddleX && s.x <= paddleX + PADDLE_W;
+      if (caught) { score += 1; return false; }
+      return s.y - s.r <= H;
+    });
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#8ea2ff";
+  ctx.font = "bold 16px monospace";
+  ctx.fillText("SCORE " + score, 12, 24);
+  ctx.fillText("TIME " + Math.ceil(timeLeft), W - 92, 24);
+  for (const s of stars) drawStar(s.x, s.y, s.r, s.spin);
+  ctx.fillStyle = "#ff5ea8";
+  ctx.fillRect(paddleX, PADDLE_Y, PADDLE_W, PADDLE_H);
+  if (over) {
+    ctx.fillStyle = "rgba(11,11,30,0.78)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 26px monospace";
+    ctx.fillText("TIME UP!", W / 2 - 66, H / 2 - 10);
+    ctx.font = "18px monospace";
+    ctx.fillText("You caught " + score + " stars", W / 2 - 96, H / 2 + 24);
+  }
+  requestAnimationFrame(step);
+}
+
+function moveTo(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((clientX - rect.left) / rect.width) * W;
+  paddleX = Math.max(0, Math.min(W - PADDLE_W, x - PADDLE_W / 2));
+}
+canvas.addEventListener("mousemove", (e) => moveTo(e.clientX));
+canvas.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  moveTo(e.touches[0].clientX);
+}, { passive: false });
+canvas.addEventListener("click", () => {
+  if (over) {
+    stars = []; score = 0; timeLeft = GAME_SECONDS; over = false;
+  }
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>
